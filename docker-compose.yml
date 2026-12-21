@@ -1,0 +1,10 @@
+services:
+  web:
+    build: .
+    container_name: number-cracker-uns
+    ports:
+      - "${APP_PORT:-3080}:3000"
+    environment:
+      - PORT=3000
+    restart: unless-stopped
+
