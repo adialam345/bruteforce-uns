@@ -1,9 +1,17 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { historyMiddleware } from './historyMiddleware.js'
+
+const historyPlugin = () => ({
+  name: 'local-history-api',
+  configureServer(server) {
+    server.middlewares.use(historyMiddleware);
+  }
+});
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), historyPlugin()],
   build: {
     target: 'esnext'
   },

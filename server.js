@@ -2,6 +2,7 @@ import express from 'express';
 import httpProxy from 'http-proxy';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { historyMiddleware } from './historyMiddleware.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,6 +59,8 @@ proxy.on('error', (err, _req, res) => {
     res.status(502).json({ error: 'Upstream proxy error' });
   }
 });
+
+app.use(historyMiddleware);
 
 app.use('/uns-site', (req, res) => {
   if (!req.url) req.url = '/';

@@ -6,5 +6,7 @@ services:
       - "${APP_PORT:-3080}:3000"
     environment:
       - PORT=3000
+      - ADMIN_KEY=${ADMIN_KEY:-admin123}
+    volumes:
+      - ./data:/app/data
     restart: unless-stopped
-

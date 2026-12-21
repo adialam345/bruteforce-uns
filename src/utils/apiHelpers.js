@@ -60,6 +60,55 @@ export const setPddiktiClearance = async (cfClearance, userAgent) => {
     return response.data;
 };
 
+export const saveSearchHistory = async ({ nim, email, phoneNumber }) => {
+    await axios.post('/api/history', { nim, email, phoneNumber });
+};
+
+export const verifyAdminKey = async (key) => {
+    const response = await axios.post('/api/admin/verify', { key });
+    return response.data;
+};
+
+export const fetchSearchHistory = async (adminKey) => {
+    const response = await axios.get('/api/history', {
+        headers: { 'x-admin-key': adminKey }
+    });
+    return Array.isArray(response.data?.items) ? response.data.items : [];
+};
+
+export const deleteSearchHistory = async (adminKey, id = null) => {
+    const url = id ? `/api/history?id=${encodeURIComponent(id)}` : '/api/history';
+    const response = await axios.delete(url, {
+        headers: { 'x-admin-key': adminKey }
+    });
+    return Array.isArray(response.data?.items) ? response.data.items : [];
+};
+
+export const trackPageVisit = async (visitPath = '/') => {
+    let visitorId = localStorage.getItem('visitor_id');
+    if (!visitorId) {
+        visitorId = typeof crypto?.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        localStorage.setItem('visitor_id', visitorId);
+    }
+    await axios.post('/api/analytics/visit', { visitorId, path: visitPath });
+};
+
+export const fetchAnalytics = async (adminKey) => {
+    const response = await axios.get('/api/analytics', {
+        headers: { 'x-admin-key': adminKey }
+    });
+    return response.data;
+};
+
+export const resetAnalytics = async (adminKey) => {
+    const response = await axios.delete('/api/analytics', {
+        headers: { 'x-admin-key': adminKey }
+    });
+    return response.data;
+};
+
 export const checkActivation = async (csrfToken, nim, captcha) => {
     const formData = new URLSearchParams();
     formData.append('YII_CSRF_TOKEN', csrfToken);
