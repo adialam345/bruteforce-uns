@@ -1,5 +1,6 @@
 import express from 'express';
 import httpProxy from 'http-proxy';
+import https from 'https';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { historyMiddleware } from './historyMiddleware.js';
@@ -10,10 +11,18 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const httpsAgent = new https.Agent({
+  keepAlive: true,
+  rejectUnauthorized: false
+});
+
 const proxy = httpProxy.createProxyServer({
   target: 'https://profil.uns.ac.id',
   changeOrigin: true,
   secure: false,
+  agent: httpsAgent,
+  proxyTimeout: 15000,
+  timeout: 15000,
   cookieDomainRewrite: {
     'profil.uns.ac.id': ''
   }
@@ -32,7 +41,8 @@ proxy.on('proxyReq', (proxyReq, req) => {
   );
 });
 
-proxy.on('proxyRes', (proxyRes) => {
+proxy.on('proxyRes', (proxyRes, req) => {
+  console.log(`[PROXY] ${req.method} ${req.url} -> ${proxyRes.statusCode}`);
   delete proxyRes.headers['x-frame-options'];
   delete proxyRes.headers['content-security-policy'];
 
@@ -53,10 +63,10 @@ proxy.on('proxyRes', (proxyRes) => {
   }
 });
 
-proxy.on('error', (err, _req, res) => {
-  console.error('[PROXY ERROR]', err.message);
-  if (!res.headersSent) {
-    res.status(502).json({ error: 'Upstream proxy error' });
+proxy.on('error', (err, req, res) => {
+  console.error(`[PROXY ERROR] ${req?.url}:`, err.code || '', err.message);
+  if (res && !res.headersSent) {
+    res.status(502).json({ error: 'Upstream proxy error', detail: err.message });
   }
 });
 

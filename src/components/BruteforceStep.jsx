@@ -85,9 +85,10 @@ export default function BruteforceStep({
                 <div
                     ref={phoneRef}
                     style={{
-                        fontSize: '2.35rem',
+                        fontSize: 'clamp(1.45rem, 6.5vw, 2.35rem)',
                         fontWeight: 800,
                         letterSpacing: '0.06em',
+                        wordBreak: 'break-all',
                         color: foundPin ? '#ffffff' : 'var(--text-primary)',
                         fontFamily: 'var(--font-mono)',
                         textShadow: foundPin ? '0 0 24px rgba(255,255,255,0.35)' : 'none'

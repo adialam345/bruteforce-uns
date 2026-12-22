@@ -28,9 +28,9 @@ body {
   background-color: var(--bg-color);
   color: var(--text-primary);
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   justify-content: center;
-  align-items: center;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -45,6 +45,7 @@ body {
   width: 100%;
   max-width: 900px;
   padding: 1.5rem;
+  margin: auto;
 }
 
 .container {
@@ -433,4 +434,92 @@ h2 {
 
 .animate-spin {
   animation: spin 1s linear infinite;
+}
+
+@media (max-width: 600px) {
+  #root {
+    padding: 0.85rem;
+  }
+
+  .glass-panel {
+    padding: 1.5rem 1.15rem;
+    border-radius: 18px;
+  }
+
+  .hud-corner {
+    width: 9px;
+    height: 9px;
+  }
+
+  .hud-corner-tl {
+    top: 10px;
+    left: 10px;
+  }
+
+  .hud-corner-tr {
+    top: 10px;
+    right: 10px;
+  }
+
+  .hud-corner-bl {
+    bottom: 10px;
+    left: 10px;
+  }
+
+  .hud-corner-br {
+    bottom: 10px;
+    right: 10px;
+  }
+
+  .stepper-track {
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 1.5rem;
+    border-radius: 12px;
+  }
+
+  .stepper-item {
+    font-size: 0.56rem;
+    padding: 7px 2px;
+    border-radius: 8px;
+    letter-spacing: 0.03em;
+  }
+
+  .input-field {
+    padding: 0.85rem 1rem;
+    font-size: 0.9rem;
+    border-radius: 12px;
+  }
+
+  .btn {
+    padding: 0.85rem 1.1rem;
+    font-size: 0.85rem;
+    border-radius: 12px;
+  }
+
+  .stat-box {
+    padding: 0.8rem 0.9rem;
+  }
+
+  .stat-value {
+    font-size: 1.3rem;
+  }
+
+  .history-row {
+    padding: 0.8rem 0.9rem;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chart-grid {
+    gap: 4px;
+  }
+
+  .chart-bar-wrap {
+    height: 70px;
+  }
+
+  .chart-date {
+    font-size: 0.6rem;
+  }
 }

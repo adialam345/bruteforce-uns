@@ -1,8 +1,11 @@
 import axios from 'axios';
 
 export const fetchSession = async (url = '/uns-site/site') => {
-    const response = await axios.get(url);
+    const response = await axios.get(url, { timeout: 15000 });
     const html = response.data;
+    if (typeof html !== 'string') {
+        throw new Error('Respons server UNS tidak valid.');
+    }
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
 
@@ -19,6 +22,10 @@ export const fetchSession = async (url = '/uns-site/site') => {
     let captchaImage = null;
     if (imgSrc) {
         captchaImage = imgSrc.startsWith('/') ? `/uns-site${imgSrc}` : `/uns-site/${imgSrc}`;
+    }
+
+    if (!token || !captchaImage) {
+        throw new Error('Gagal mengambil sesi atau captcha dari server UNS.');
     }
 
     return { token, captchaImage };

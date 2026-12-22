@@ -190,7 +190,8 @@ function App() {
       setCaptchaImage(captchaImage);
     } catch (err) {
       console.error("Failed to fetch session", err);
-      setError("Gagal memuat sesi dari server UNS.");
+      const detail = err?.response?.data?.detail || err?.message || '';
+      setError(`Gagal memuat sesi dari server UNS.${detail ? ` (${detail})` : ''}`);
     } finally {
       setSessionLoading(false);
     }
@@ -384,7 +385,7 @@ function App() {
 
           <div ref={headerRef} style={{ textAlign: 'center', marginBottom: '2rem' }}>
             <h1 style={{
-              fontSize: '1.9rem',
+              fontSize: 'clamp(1.45rem, 5.5vw, 1.9rem)',
               lineHeight: 1.15,
               color: '#ffffff',
               marginBottom: '0.45rem'
@@ -446,6 +447,8 @@ function App() {
                 captchaImage={captchaImage}
                 activationLoading={activationLoading}
                 activationResult={activationResult}
+                error={error}
+                sessionLoading={sessionLoading}
                 isSolvingCaptcha={isSolvingCaptcha}
                 onBack={() => setStep(1)}
                 onRefreshSession={() => loadSession('/uns-site/site')}
@@ -479,17 +482,6 @@ function App() {
               />
             )}
           </div>
-        </div>
-
-        <div style={{
-          textAlign: 'center',
-          marginTop: '1.5rem',
-          fontSize: '0.68rem',
-          color: 'var(--text-muted)',
-          fontFamily: 'var(--font-mono)',
-          letterSpacing: '0.1em'
-        }}>
-          [ SYSTEM_C: ENCRYPTED_CONNECTION ]
         </div>
       </div>
     </div>

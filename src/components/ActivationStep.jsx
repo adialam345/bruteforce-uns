@@ -10,6 +10,8 @@ export default function ActivationStep({
     captchaImage,
     activationLoading,
     activationResult,
+    error,
+    sessionLoading,
     isSolvingCaptcha,
     onBack,
     onRefreshSession,
@@ -94,7 +96,9 @@ export default function ActivationStep({
                         {captchaImage ? (
                             <img src={captchaImage} alt="Captcha" style={{ maxHeight: '48px' }} />
                         ) : (
-                            <div style={{ color: '#000', fontSize: '0.85rem', fontWeight: 500 }}>Memuat...</div>
+                            <div style={{ color: '#000', fontSize: '0.85rem', fontWeight: 500 }}>
+                                {sessionLoading ? 'Memuat...' : 'Gagal memuat'}
+                            </div>
                         )}
                         {isSolvingCaptcha && <div className="captcha-scanline" ref={scanlineRef} />}
                     </div>
@@ -154,6 +158,12 @@ export default function ActivationStep({
                     )}
                 </button>
             </form>
+
+            {error && (
+                <div ref={alertRef} className="alert alert-error">
+                    {error}
+                </div>
+            )}
 
             {activationResult && (
                 <div ref={alertRef} className={`alert ${activationResult.success ? 'alert-success' : 'alert-error'}`}>

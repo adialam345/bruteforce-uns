@@ -78,26 +78,35 @@ export default function SearchStep({
                 border: '1px solid var(--border-color)',
                 background: 'rgba(255, 255, 255, 0.02)',
                 fontSize: '0.78rem',
-                lineHeight: 1.5,
+                lineHeight: 1.6,
                 color: 'var(--text-secondary)',
-                fontFamily: 'var(--font-mono)'
+                fontFamily: 'var(--font-mono)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px'
             }}>
-                Catatan: Jika tidak mengetahui NIM, NIM bisa dicari menggunakan nama di{' '}
-                <a
-                    href="https://pddikti.kemdiktisaintek.go.id/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                        color: '#ffffff',
-                        textDecoration: 'underline',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px'
-                    }}
-                >
-                    https://pddikti.kemdiktisaintek.go.id/
-                    <ExternalLink size={12} />
-                </a>
+                <div>
+                    • Tools ini dikhususkan untuk mencari data mahasiswa <strong style={{ color: '#ffffff' }}>UNS (Universitas Sebelas Maret)</strong> saja.
+                </div>
+                <div>
+                    • Jika tidak mengetahui NIM, NIM bisa dicari menggunakan nama di{' '}
+                    <a
+                        href="https://pddikti.kemdiktisaintek.go.id/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                            color: '#ffffff',
+                            textDecoration: 'underline',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            wordBreak: 'break-all'
+                        }}
+                    >
+                        https://pddikti.kemdiktisaintek.go.id/
+                        <ExternalLink size={12} />
+                    </a>
+                </div>
             </div>
         </div>
     );
