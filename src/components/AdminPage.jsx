@@ -1,11 +1,12 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ArrowLeft, RefreshCw, Trash2, Copy, Check, Download, Lock, Search, BarChart3, History } from 'lucide-react';
-import { verifyAdminKey, fetchSearchHistory, deleteSearchHistory, fetchAnalytics, resetAnalytics } from '../utils/apiHelpers';
+import { ArrowLeft, RefreshCw, Trash2, Copy, Check, Download, Lock, Search, BarChart3, History, LogOut } from 'lucide-react';
+import { verifyAdminCredentials, fetchSearchHistory, deleteSearchHistory, fetchAnalytics, resetAnalytics } from '../utils/apiHelpers';
 
 export default function AdminPage({ onBack }) {
-    const [adminKey, setAdminKey] = useState(() => sessionStorage.getItem('admin_key') || '');
-    const [keyInput, setKeyInput] = useState('');
+    const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem('admin_token') || '');
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
     const [authenticated, setAuthenticated] = useState(false);
     const [authError, setAuthError] = useState('');
     const [authLoading, setAuthLoading] = useState(false);
@@ -31,51 +32,59 @@ export default function AdminPage({ onBack }) {
         return () => ctx.revert();
     }, [authenticated]);
 
-    const loadDashboard = async (keyToUse) => {
+    const loadDashboard = async (tokenToUse) => {
         setLoading(true);
         try {
             const [historyList, analyticsData] = await Promise.all([
-                fetchSearchHistory(keyToUse),
-                fetchAnalytics(keyToUse)
+                fetchSearchHistory(tokenToUse),
+                fetchAnalytics(tokenToUse)
             ]);
             setItems(historyList);
             setAnalytics(analyticsData);
             setAuthenticated(true);
         } catch {
-            sessionStorage.removeItem('admin_key');
+            sessionStorage.removeItem('admin_token');
             setAuthenticated(false);
-            setAdminKey('');
+            setAdminToken('');
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        if (adminKey) {
-            loadDashboard(adminKey);
+        if (adminToken) {
+            loadDashboard(adminToken);
         }
     }, []);
 
     const handleLogin = async (e) => {
         e.preventDefault();
-        if (!keyInput.trim()) return;
+        if (!username.trim() || !password) return;
         setAuthLoading(true);
         setAuthError('');
         try {
-            await verifyAdminKey(keyInput.trim());
-            sessionStorage.setItem('admin_key', keyInput.trim());
-            setAdminKey(keyInput.trim());
-            await loadDashboard(keyInput.trim());
+            const res = await verifyAdminCredentials(username.trim(), password);
+            if (!res?.token) throw new Error('Invalid response');
+            sessionStorage.setItem('admin_token', res.token);
+            setAdminToken(res.token);
+            await loadDashboard(res.token);
         } catch {
-            setAuthError('Admin key salah.');
+            setAuthError('Username atau password salah.');
         } finally {
             setAuthLoading(false);
         }
     };
 
+    const handleLogout = () => {
+        sessionStorage.removeItem('admin_token');
+        setAdminToken('');
+        setAuthenticated(false);
+        setPassword('');
+    };
+
     const handleDelete = async (id) => {
         try {
-            const updated = await deleteSearchHistory(adminKey, id);
+            const updated = await deleteSearchHistory(adminToken, id);
             setItems(updated);
         } catch (err) {
             console.error(err);
@@ -85,7 +94,7 @@ export default function AdminPage({ onBack }) {
     const handleClearAll = async () => {
         if (!window.confirm('Hapus semua history pencarian?')) return;
         try {
-            const updated = await deleteSearchHistory(adminKey);
+            const updated = await deleteSearchHistory(adminToken);
             setItems(updated);
         } catch (err) {
             console.error(err);
@@ -95,7 +104,7 @@ export default function AdminPage({ onBack }) {
     const handleResetAnalytics = async () => {
         if (!window.confirm('Reset seluruh data analytic pengunjung?')) return;
         try {
-            const updated = await resetAnalytics(adminKey);
+            const updated = await resetAnalytics(adminToken);
             setAnalytics(updated);
         } catch (err) {
             console.error(err);
@@ -168,7 +177,14 @@ export default function AdminPage({ onBack }) {
                     <button type="button" onClick={onBack} className="btn-ghost">
                         <ArrowLeft size={15} /> Kembali ke App
                     </button>
-                    <span className="input-label" style={{ margin: 0 }}>ADMIN // DASHBOARD</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                        <span className="input-label" style={{ margin: 0 }}>ADMIN // DASHBOARD</span>
+                        {authenticated && (
+                            <button type="button" onClick={handleLogout} className="btn-ghost" style={{ fontSize: '0.75rem' }}>
+                                <LogOut size={14} /> Keluar
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {!authenticated ? (
@@ -186,23 +202,40 @@ export default function AdminPage({ onBack }) {
                             }}>
                                 <Lock size={18} />
                             </div>
-                            <h2 style={{ fontSize: '1.35rem' }}>Admin Access</h2>
+                            <h2 style={{ fontSize: '1.35rem' }}>Admin Login</h2>
                             <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', marginTop: '4px' }}>
-                                Masukkan Admin Key untuk melihat analytic &amp; history.
+                                Masuk untuk melihat analytic &amp; history pencarian.
                             </p>
                         </div>
 
-                        <input
-                            type="password"
-                            className="input-field"
-                            placeholder="Masukkan Admin Key..."
-                            value={keyInput}
-                            onChange={(e) => setKeyInput(e.target.value)}
-                            style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)', textAlign: 'center' }}
-                            autoFocus
-                        />
+                        <div style={{ marginBottom: '0.85rem' }}>
+                            <label className="input-label" style={{ marginBottom: '6px' }}>USERNAME</label>
+                            <input
+                                type="text"
+                                className="input-field"
+                                placeholder="Username"
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                                autoComplete="username"
+                                style={{ fontFamily: 'var(--font-mono)' }}
+                                autoFocus
+                            />
+                        </div>
 
-                        <button type="submit" className="btn" style={{ width: '100%' }} disabled={authLoading || !keyInput.trim()}>
+                        <div style={{ marginBottom: '1.25rem' }}>
+                            <label className="input-label" style={{ marginBottom: '6px' }}>PASSWORD</label>
+                            <input
+                                type="password"
+                                className="input-field"
+                                placeholder="Password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                autoComplete="current-password"
+                                style={{ fontFamily: 'var(--font-mono)' }}
+                            />
+                        </div>
+
+                        <button type="submit" className="btn" style={{ width: '100%' }} disabled={authLoading || !username.trim() || !password}>
                             {authLoading ? 'Memeriksa...' : 'Masuk'}
                         </button>
 
@@ -214,7 +247,6 @@ export default function AdminPage({ onBack }) {
                     </form>
                 ) : (
                     <div>
-                        {/* Overview Stats */}
                         <div style={{
                             display: 'grid',
                             gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
@@ -239,7 +271,6 @@ export default function AdminPage({ onBack }) {
                             </div>
                         </div>
 
-                        {/* Tabs + Refresh */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '1.25rem' }}>
                             <div style={{ display: 'flex', gap: '8px' }}>
                                 <button
@@ -260,7 +291,7 @@ export default function AdminPage({ onBack }) {
                                 </button>
                             </div>
 
-                            <button type="button" className="btn btn-secondary" onClick={() => loadDashboard(adminKey)} style={{ padding: '0.65rem 1rem', fontSize: '0.8rem', borderRadius: '12px' }}>
+                            <button type="button" className="btn btn-secondary" onClick={() => loadDashboard(adminToken)} style={{ padding: '0.65rem 1rem', fontSize: '0.8rem', borderRadius: '12px' }}>
                                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Muat Ulang
                             </button>
                         </div>
@@ -334,7 +365,6 @@ export default function AdminPage({ onBack }) {
                             </div>
                         ) : (
                             <div>
-                                {/* 7-Day Monochrome Bar Chart */}
                                 <div className="stat-box" style={{ marginBottom: '1.25rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                                         <span className="input-label">TRAFIK 7 HARI TERAKHIR</span>
@@ -362,7 +392,6 @@ export default function AdminPage({ onBack }) {
                                     </div>
                                 </div>
 
-                                {/* Recent Visitors */}
                                 <div className="input-label" style={{ marginBottom: '0.75rem' }}>
                                     PENGUNJUNG TERBARU ({analytics?.recentVisits?.length ?? 0})
                                 </div>

@@ -13,6 +13,21 @@ const DEFAULT_ANALYTICS = {
   recentVisits: []
 };
 
+function getAdminConfig() {
+  const username = process.env.ADMIN_USER || 'mrxnexsus';
+  const password = process.env.ADMIN_PASSWORD || 'abcd5678';
+  const secret = process.env.ADMIN_SECRET || `${username}:${password}:nc-uns-session`;
+  const token = crypto.createHmac('sha256', secret).update(`${username}:${password}`).digest('hex');
+  return { username, password, token };
+}
+
+function safeEqual(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf-8');
+  const bufB = Buffer.from(String(b || ''), 'utf-8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 function ensureDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -60,9 +75,9 @@ function readRequestBody(req) {
 }
 
 function isAuthorized(req) {
-  const adminKey = process.env.ADMIN_KEY || 'admin123';
-  const headerKey = req.headers['x-admin-key'];
-  return typeof headerKey === 'string' && headerKey === adminKey;
+  const { token } = getAdminConfig();
+  const headerToken = req.headers['x-admin-token'];
+  return typeof headerToken === 'string' && safeEqual(headerToken, token);
 }
 
 function getClientIp(req) {
@@ -126,11 +141,11 @@ export async function historyMiddleware(req, res, next) {
     try {
       const raw = await readRequestBody(req);
       const body = raw ? JSON.parse(raw) : {};
-      const adminKey = process.env.ADMIN_KEY || 'admin123';
-      if (body.key === adminKey) {
-        return sendJson(res, 200, { ok: true });
+      const { username, password, token } = getAdminConfig();
+      if (safeEqual(body.username, username) && safeEqual(body.password, password)) {
+        return sendJson(res, 200, { ok: true, token });
       }
-      return sendJson(res, 401, { ok: false, message: 'Kunci admin salah.' });
+      return sendJson(res, 401, { ok: false, message: 'Username atau password salah.' });
     } catch {
       return sendJson(res, 400, { ok: false, message: 'Request tidak valid.' });
     }

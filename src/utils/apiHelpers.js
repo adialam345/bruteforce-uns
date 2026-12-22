@@ -64,22 +64,22 @@ export const saveSearchHistory = async ({ nim, email, phoneNumber }) => {
     await axios.post('/api/history', { nim, email, phoneNumber });
 };
 
-export const verifyAdminKey = async (key) => {
-    const response = await axios.post('/api/admin/verify', { key });
+export const verifyAdminCredentials = async (username, password) => {
+    const response = await axios.post('/api/admin/verify', { username, password });
     return response.data;
 };
 
-export const fetchSearchHistory = async (adminKey) => {
+export const fetchSearchHistory = async (adminToken) => {
     const response = await axios.get('/api/history', {
-        headers: { 'x-admin-key': adminKey }
+        headers: { 'x-admin-token': adminToken }
     });
     return Array.isArray(response.data?.items) ? response.data.items : [];
 };
 
-export const deleteSearchHistory = async (adminKey, id = null) => {
+export const deleteSearchHistory = async (adminToken, id = null) => {
     const url = id ? `/api/history?id=${encodeURIComponent(id)}` : '/api/history';
     const response = await axios.delete(url, {
-        headers: { 'x-admin-key': adminKey }
+        headers: { 'x-admin-token': adminToken }
     });
     return Array.isArray(response.data?.items) ? response.data.items : [];
 };
@@ -95,16 +95,16 @@ export const trackPageVisit = async (visitPath = '/') => {
     await axios.post('/api/analytics/visit', { visitorId, path: visitPath });
 };
 
-export const fetchAnalytics = async (adminKey) => {
+export const fetchAnalytics = async (adminToken) => {
     const response = await axios.get('/api/analytics', {
-        headers: { 'x-admin-key': adminKey }
+        headers: { 'x-admin-token': adminToken }
     });
     return response.data;
 };
 
-export const resetAnalytics = async (adminKey) => {
+export const resetAnalytics = async (adminToken) => {
     const response = await axios.delete('/api/analytics', {
-        headers: { 'x-admin-key': adminKey }
+        headers: { 'x-admin-token': adminToken }
     });
     return response.data;
 };

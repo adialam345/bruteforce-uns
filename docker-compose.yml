@@ -6,7 +6,8 @@ services:
       - "${APP_PORT:-3080}:3000"
     environment:
       - PORT=3000
-      - ADMIN_KEY=${ADMIN_KEY:-admin123}
+      - ADMIN_USER=${ADMIN_USER:-mrxnexsus}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-abcd5678}
     volumes:
       - ./data:/app/data
     restart: unless-stopped
