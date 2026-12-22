@@ -1,5 +1,13 @@
 import axios from 'axios';
 
+const blobToDataUrl = (blob) =>
+    new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+
 export const fetchSession = async (url = '/uns-site/site') => {
     const response = await axios.get(url, { timeout: 15000 });
     const html = response.data;
@@ -19,14 +27,22 @@ export const fetchSession = async (url = '/uns-site/site') => {
         imgSrc = captchaImg.getAttribute('src');
     }
 
-    let captchaImage = null;
+    let captchaUrl = null;
     if (imgSrc) {
-        captchaImage = imgSrc.startsWith('/') ? `/uns-site${imgSrc}` : `/uns-site/${imgSrc}`;
+        captchaUrl = imgSrc.startsWith('/') ? `/uns-site${imgSrc}` : `/uns-site/${imgSrc}`;
     }
 
-    if (!token || !captchaImage) {
+    if (!token || !captchaUrl) {
         throw new Error('Gagal mengambil sesi atau captcha dari server UNS.');
     }
+
+    // Fetch captcha once as data URL so <img> and canvas do not trigger a second request
+    // (which would overwrite the captcha stored in the server PHP session).
+    const imgResponse = await axios.get(captchaUrl, {
+        responseType: 'blob',
+        timeout: 15000
+    });
+    const captchaImage = await blobToDataUrl(imgResponse.data);
 
     return { token, captchaImage };
 };
@@ -116,6 +132,25 @@ export const resetAnalytics = async (adminToken) => {
     return response.data;
 };
 
+const cleanElementText = (el) =>
+    (el?.textContent || el?.innerText || '').replace(/×/g, '').replace(/\s+/g, ' ').trim();
+
+const extractPageError = (doc, fallback) => {
+    const alertEl = doc.querySelector('.alert-error, .alert-danger, .alert-warning, .alert-info, .alert');
+    if (alertEl) {
+        const text = cleanElementText(alertEl);
+        if (text) return text;
+    }
+
+    const fieldError = doc.querySelector('.help-block.error, .errorMessage, .has-error .help-block');
+    if (fieldError) {
+        const text = cleanElementText(fieldError);
+        if (text) return `Validasi Gagal: ${text}`;
+    }
+
+    return fallback;
+};
+
 export const checkActivation = async (csrfToken, nim, captcha) => {
     const formData = new URLSearchParams();
     formData.append('YII_CSRF_TOKEN', csrfToken);
@@ -127,29 +162,23 @@ export const checkActivation = async (csrfToken, nim, captcha) => {
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
 
-    const alertedDiv = doc.querySelector('.alert-success');
+    const successDiv = doc.querySelector('.alert-success');
+    const anyAlert = doc.querySelector('.alert');
+    const alertText = cleanElementText(successDiv || anyAlert);
+    const emailMatch = alertText.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
 
-    if (alertedDiv) {
-        const text = alertedDiv.innerText.replace('×', '').trim();
-        const emailMatch = text.match(/alamat\s+([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6})/);
+    if (successDiv || emailMatch) {
         return {
             success: true,
-            message: text,
+            message: alertText,
             email: emailMatch ? emailMatch[1] : null
         };
-    } else {
-        const errorDiv = doc.querySelector('.alert-error') || doc.querySelector('.alert-danger');
-        const fieldError = doc.querySelector('.errorMessage');
-
-        let message = 'Status tidak diketahui.';
-        if (errorDiv) {
-            message = errorDiv.innerText.replace('×', '').trim();
-        } else if (fieldError) {
-            message = "Validasi Gagal: " + fieldError.innerText;
-        }
-
-        return { success: false, message };
     }
+
+    return {
+        success: false,
+        message: extractPageError(doc, 'Status tidak diketahui.')
+    };
 };
 
 export const submitForgotPassword = async (csrfToken, email, captcha) => {
@@ -186,9 +215,10 @@ export const submitForgotPassword = async (csrfToken, email, captcha) => {
             phonePrefix
         };
     } else {
-        const errorDiv = doc.querySelector('.errorMessage') || doc.querySelector('.alert-danger');
-        const message = errorDiv ? errorDiv.innerText : "Captcha atau Email salah.";
-        return { success: false, message };
+        return {
+            success: false,
+            message: extractPageError(doc, 'Captcha atau Email salah.')
+        };
     }
 };
 
