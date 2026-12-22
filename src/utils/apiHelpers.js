@@ -132,8 +132,28 @@ export const resetAnalytics = async (adminToken) => {
     return response.data;
 };
 
-const cleanElementText = (el) =>
-    (el?.textContent || el?.innerText || '').replace(/×/g, '').replace(/\s+/g, ' ').trim();
+const decodeCfEmail = (encoded) => {
+    try {
+        const key = parseInt(encoded.slice(0, 2), 16);
+        let out = '';
+        for (let i = 2; i < encoded.length; i += 2) {
+            out += String.fromCharCode(parseInt(encoded.slice(i, i + 2), 16) ^ key);
+        }
+        return out;
+    } catch {
+        return '';
+    }
+};
+
+const cleanElementText = (el) => {
+    if (!el) return '';
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('[data-cfemail]').forEach((node) => {
+        const decoded = decodeCfEmail(node.getAttribute('data-cfemail') || '');
+        if (decoded) node.textContent = decoded;
+    });
+    return (clone.textContent || clone.innerText || '').replace(/×/g, '').replace(/\s+/g, ' ').trim();
+};
 
 const extractPageError = (doc, fallback) => {
     const alertEl = doc.querySelector('.alert-error, .alert-danger, .alert-warning, .alert-info, .alert');

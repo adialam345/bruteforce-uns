@@ -48,7 +48,13 @@ app.use('/uns-site', express.raw({ type: '*/*', limit: '2mb' }), async (req, res
 
     const contentType = upstreamRes.headers.get('content-type');
     if (contentType) {
-      res.setHeader('Content-Type', contentType);
+      // Serve HTML from /uns-site as text/plain so Cloudflare Email Obfuscation
+      // does not rewrite student emails into "[email protected]" before DOMParser reads them.
+      if (contentType.toLowerCase().includes('text/html')) {
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      } else {
+        res.setHeader('Content-Type', contentType);
+      }
     }
 
     const location = upstreamRes.headers.get('location');
